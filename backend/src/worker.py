@@ -4,6 +4,7 @@ import threading
 
 from src.database import cache, worker_key
 from src.services.execution import execute_next
+from src.services.paged import execute_next_handoff
 
 
 logger = logging.getLogger(__name__)
@@ -32,6 +33,8 @@ def main():
         while not stopping.is_set():
             try:
                 active = execute_next()
+                if execute_next_handoff():
+                    active = True
             except Exception:
                 logger.exception("Retrying execution loop after service error")
                 active = False

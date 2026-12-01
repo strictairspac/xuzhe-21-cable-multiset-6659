@@ -14,10 +14,21 @@ class Status(StrEnum):
     FAILED = "failed"
 
 
+class HandoffStatus(StrEnum):
+    COLLECTING = "collecting"
+    RECONCILING = "reconciling"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+
+
 class Action(StrEnum):
     NEW_INPUT = "input.created"
     QUEUE = "run.queued"
     COMPLETE = "run.finished"
+    NEW_HANDOFF = "handoff.created"
+    HANDOFF_PAGE = "handoff.page"
+    HANDOFF_QUEUE = "handoff.reconciling"
+    HANDOFF_COMPLETE = "handoff.finished"
 
 
 WRITERS = frozenset({Role.ADMIN, Role.OPERATOR})

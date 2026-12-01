@@ -49,3 +49,44 @@ audits = Table(
     Column("created_at_ms", BigInteger, nullable=False),
     Index("audit_created", "created_at_ms"),
 )
+handoffs = Table(
+    "handoffs", metadata,
+    Column("id", String(36), primary_key=True),
+    Column("label", String(100), nullable=False),
+    Column("owner", String(160), ForeignKey("users.email"), nullable=False),
+    Column("dispatch_pages", Integer, nullable=False),
+    Column("receipt_pages", Integer, nullable=False),
+    Column("status", String(16), nullable=False),
+    Column("created_at_ms", BigInteger, nullable=False),
+    Column("finished_at_ms", BigInteger),
+)
+handoff_pages = Table(
+    "handoff_pages", metadata,
+    Column("handoff_id", String(36), ForeignKey("handoffs.id"), primary_key=True),
+    Column("side", String(8), primary_key=True),
+    Column("page", Integer, primary_key=True),
+    Column("checksum", String(64), nullable=False),
+    Column("pieces", Integer, nullable=False),
+    Column("lines", JSON, nullable=False),
+    Column("fold", JSON),
+    Column("created_at_ms", BigInteger, nullable=False),
+    Column("folded_at_ms", BigInteger),
+)
+handoff_jobs = Table(
+    "handoff_jobs", metadata,
+    Column("handoff_id", String(36), ForeignKey("handoffs.id"), primary_key=True),
+    Column("status", String(16), nullable=False),
+    Column("attempts", Integer, nullable=False),
+    Column("claim", String(36)),
+    Column("lease_at_ms", BigInteger),
+    Column("created_at_ms", BigInteger, nullable=False),
+    Column("finished_at_ms", BigInteger),
+    Column("error", Text),
+    Index("handoff_jobs_claim_order", "status", "created_at_ms"),
+)
+handoff_results = Table(
+    "handoff_evidence", metadata,
+    Column("handoff_id", String(36), ForeignKey("handoffs.id"), primary_key=True),
+    Column("checksum", String(64), nullable=False),
+    Column("evidence", JSON, nullable=False),
+)

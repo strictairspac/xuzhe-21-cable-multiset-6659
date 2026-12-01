@@ -10,12 +10,39 @@
 2. 夜班实收登记
 3. 多重集对账
 4. 缺料与串位交接
+5. 月末分页交接核对
 
 ## 核心机制
 
 在 PostgreSQL 用双向 EXCEPT ALL 保留重复和空色封的差异，Python 用多重集独立对照，并为缺件和错位安排复查。
 
 长度为整数米。错位提示只由等长同款同封的跨工位差异推导，需要实物确认。
+
+## 月末分页交接
+
+月底一张交接单有几千段电缆，领料（dispatch）和实收（receipt）分别按页上报。页码可以乱序到达；收齐两边各自报定的页数后才开始核对。
+
+- `POST /api/handoffs` 用 `{"label","dispatch_pages","receipt_pages"}` 开立交接单并声明两边页数。
+- `POST /api/handoffs/{id}/pages` 用 `{"side","page","lines"}` 上报一页，`lines` 与整批输入的单段结构相同。
+- 同一页重试不重复计件：内容（按多重集）相同返回 `200` 且 `duplicate=true`；内容有出入返回 `409` 退回该页；页码超出报定页数返回 `422`。
+- 页内相同的短段照样逐件算，不去重。
+- 同工位、同款、同长、同封的件跨页也能抵消，无封（`seal=null`）照算。
+- 页数收齐后交接单进入 `reconciling`，由 worker 逐页折算（fold）并落检查点；核对中断后续跑时，已算完的页不再读原始记录。两边算齐才写入差异结果，状态变为 `succeeded`。
+- `GET /api/handoffs/{id}` 查看进度（已收/缺失页）和差异证据；`GET /api/handoffs/{id}/export` 在核对完成前返回 `409`，完成后下载 JSON。
+
+每页折算批大小由 `HANDOFF_FOLD_BATCH` 控制（默认 25）。差异证据结构与整批运行一致：`missing`、`surplus`、`relocations`、`action`，并附两边报定页数与总件数。
+
+```json
+{
+  "side": "dispatch",
+  "page": 2,
+  "lines": [
+    {"bay": "B1", "cable": "H07", "meters": 6, "seal": null},
+    {"bay": "B1", "cable": "H07", "meters": 6, "seal": null}
+  ]
+}
+```
+
 
 ## 启动
 
